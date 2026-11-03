@@ -1,0 +1,23 @@
+# Turn the shipped DeepSeek account feature off, row by row.
+#
+# The account feature is spread over four shipped rows: the Host OAuth provider,
+# the browser-facing RPC controller, the model route that bills account tokens,
+# and the Client bundle that draws the account menu, the "账号与余额" settings
+# page, the first-run onboarding dialog and the bonus notices. Disabling all four
+# removes every way in and every trace on screen, while the API-key route
+# (`llm-deepseek`) and third-party routes keep working untouched.
+- id: deepseek-account
+  disabled: true
+- id: account-controller
+  disabled: true
+- id: llm-deepseek-account
+  disabled: true
+- id: ui-settings-account
+  disabled: true
+
+# The one row this bundle adds. It keeps the `deepseekAccount` service present
+# as a permanently signed-out stand-in, because product telemetry hard-injects
+# that service and must keep loading once the shipped provider is gone.
+- insert:
+    - id: no-login
+      name: 'dsh-no-login'

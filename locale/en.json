@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "No Login",
+    "description": "Removes DeepSeek account sign-in: the account menu, the account settings page, the first-run sign-in step and the account model route are all gone. API keys and third-party models keep working."
+  }
+}

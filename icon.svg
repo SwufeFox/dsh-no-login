@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DeepSeek sign-in removed">
+  <defs>
+    <linearGradient id="no-login-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#475569"/>
+      <stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#no-login-bg)"/>
+  <path d="M41 15h5a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5h-5"
+        fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 32h17M24.5 25.5 31 32l-6.5 6.5"
+        fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18.5 48.5 45.5 15.5" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M18.5 48.5 45.5 15.5" fill="none" stroke="#5b6b80" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.55"/>
+</svg>

@@ -1,0 +1,51 @@
+{
+  "name": "dsh-no-login",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remove DeepSeek account sign-in from DeepSeek Harness: no account menu, no account settings page, no account model route.",
+  "license": "MIT",
+  "author": "Magixyne <42512131@smail.swufe.edu.cn>",
+  "icon": "./icon.svg",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib/index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "account",
+    "login",
+    "privacy"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SwufeFox/dsh-no-login.git"
+  },
+  "homepage": "https://github.com/SwufeFox/dsh-no-login#readme",
+  "bugs": {
+    "url": "https://github.com/SwufeFox/dsh-no-login/issues"
+  },
+  "scripts": {
+    "test": "node --test test/no-login.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
