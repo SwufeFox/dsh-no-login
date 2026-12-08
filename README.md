@@ -29,9 +29,11 @@ API Key 路由与第三方/网关路由完全不受影响。
    | `llm-deepseek-account` | `@deepseek-ai/dsh-llm-deepseek-account` |
    | `ui-settings-account` | `@deepseek-ai/dsh-client-ui-settings-account` |
 
-2. 同一补丁插入本包的行 `no-login`，`lib/index.js` 向 Cordis 提供一个**永远未登录**的 `deepseekAccount` 替身服务：读操作直接返回 `{ status: 'signed-out', attempt: null, links: {} }` 且不发任何网络请求，`startSignIn()` 抛 `SIGN_IN_DISABLED`，`resolveToken()` 恒为 `undefined`。
+2. 同一补丁插入本包的行 `no-login`，`lib/index.js` 向 Cordis 提供一个**永远未登录**的 `deepseekAccount` 替身服务：读操作直接返回未登录状态且不发任何网络请求，`startSignIn()` 抛 `SIGN_IN_DISABLED`，`resolveToken()` 恒为 `undefined`。
 
-之所以需要替身而不是让服务消失：`@deepseek-ai/dsh-client-product-analytics`（产品遥测）对 `deepseekAccount` 是**硬注入**，服务彻底消失会让它一直停在 pending。该行只在 desktop profile 启用，Web profile 下本来就不加载，所以替身在 Web 上是纯保险。替身只在内存里，遥测拿到的 `getDeviceIdentity()` 只有 `osVersion`，没有 `deviceId` 与 `userId`。
+   从 DSH 0.2.2-rc.5 起，原生欢迎窗口在加载任何 Client 页面之前就会向 Host Gateway 请求 `account/getState`。替身因此同时发布 `account` Remote 命名空间（`typertRemote` 绑定 + `remote-methods` 标记），并让 `links` 返回合法的 HTTPS URL 以满足桌面端状态解码；否则欢迎请求拿到非 2xx，桌面进程会在启动阶段退出。
+
+之所以需要替身而不是让服务消失：`@deepseek-ai/dsh-client-product-analytics`（产品遥测）对 `deepseekAccount` 是**硬注入**，服务彻底消失会让它一直停在 pending；新版桌面欢迎窗口也是另一个硬调用方。替身只在内存里，遥测拿到的 `getDeviceIdentity()` 只有 `osVersion`，没有 `deviceId` 与 `userId`。
 
 3. 插件加载时删除凭证库里遗留的 `deepseek-account-platform/default` 授权记录——登录入口既已不存在，那份仍可用的平台会话 token 只会扩大暴露面。设备标识（`deepseek-account-platform/device`）与所有 API Key 一律不动。
 
@@ -59,7 +61,8 @@ node --test test/no-login.test.mjs
 
 测试用假的 Cordis context 加载 `lib/index.js`，断言：
 
-- `deepseekAccount` 被提供，且 `getState / getProfile / getBalance / getUnnotifiedBonuses / ackBonusNotified / cancelSignIn / signOut / getPlatformSession / resolveToken / rejectToken` 全部按"未登录"返回；
+- `deepseekAccount` 被提供，且 `getState / getProfile / getBalance / getNotifications / getNotificationContent / reportNotificationEvent / hasRunningAccountTasks / getUnnotifiedBonuses / ackBonusNotified / cancelSignIn / signOut / getPlatformSession / resolveToken / rejectToken` 全部按"未登录"返回；
+- 服务带有 `typertRemote` 绑定（`serviceKey=deepseekAccount`、`namespace=account`），且 `remote-methods` 标记包含直接的 `getState` 与流式的 `watch`；
 - `startSignIn()` 以 `SIGN_IN_DISABLED` 拒绝，任何路径都无法发起授权；
 - `watch()` 只吐一次未登录状态后结束；
 - 只删除 `deepseek-account-platform/default`，不碰其它凭证。
@@ -74,10 +77,15 @@ node --test test/no-login.test.mjs
 - 浏览器运行态（Client Slot 查询）：`settings.launcher` 占用者为空（账号菜单消失）、`settings.section` 不再包含账号页、`settings.models.sign-in` 占用者为空；
 - `GET /oauth/callback` 返回 `404`，回调路由确实没有注册。
 
+在 DSH 0.2.2-rc.5 / desktop profile 上补测：
+
+- 原生欢迎窗口通过 `account/getState` 读取到未登录状态后正常进入工作区，不再出现 `desktop welcome: Web request failed`；
+- `links.usageUrl` / `links.topUpUrl` 为占位 HTTPS URL，仅用于通过状态解码，界面上没有任何入口会打开它们。
+
 ## 已知取舍
 
 - profile 级插件：装进某个 profile 后对该 profile 的所有会话生效。
-- 首次启动引导与登录界面写在同一个 Client 插件里，所以装了这个 bundle 之后**整条 onboarding 都没有了**（欢迎页、额度引导一并消失），不只是登录那一步。
+- 首次启动引导与登录界面在旧版 Client 插件里是同一处实现；新版桌面欢迎窗口是原生壳，所以它会显示，但只走替身的未登录状态，不提供登录/API Key 引导。
 - 移除登录不等于移除模型：模型选择器里仍有 API Key 与第三方路由的模型，只是没有 `DeepSeek Account` 那一组。
 - 只覆盖 Web / 桌面这类带 profile 的组合。上游若把账号功能拆成新的行 id，需要同步更新 `cordis.patch.yml`。
 - **不要单独停用插件行** `no-login`：它本身不创建任何界面，但停用后 `deepseekAccount` 服务会一起消失。恢复登录请按 bundle 级别停用或直接卸载：
