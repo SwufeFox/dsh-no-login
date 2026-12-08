@@ -3,6 +3,16 @@ import test from 'node:test'
 
 import { apply } from '../lib/index.js'
 
+const REMOTE_METHODS_KEY = '@deepseek-ai/dsh-typert-protocol/remote-methods'
+const SIGNED_OUT = {
+  status: 'signed-out',
+  attempt: null,
+  links: {
+    usageUrl: 'https://api.deepseek.com/usage',
+    topUpUrl: 'https://api.deepseek.com/top_up',
+  },
+}
+
 /** Minimal stand-in for the plugin fiber's context. */
 function fakeContext() {
   const provided = new Map()
@@ -38,13 +48,17 @@ test('publishes a signed-out account service', async () => {
   const account = ctx.provided.get('deepseekAccount')
   assert.ok(account, 'deepseekAccount is provided')
 
-  assert.deepEqual(await account.getState(), { status: 'signed-out', attempt: null, links: {} })
+  assert.deepEqual(await account.getState(), SIGNED_OUT)
   assert.equal(await account.getProfile({}), null)
   assert.equal(await account.getBalance({}), null)
+  assert.deepEqual(await account.getNotifications(), { nextPollAfterSeconds: 600, notifications: [] })
+  assert.equal(await account.getNotificationContent('id'), null)
+  assert.equal(await account.reportNotificationEvent('id'), true)
+  assert.equal(await account.hasRunningAccountTasks(), false)
   assert.equal(await account.getUnnotifiedBonuses({}), null)
   assert.equal(await account.ackBonusNotified('id', 'order', {}), false)
-  assert.deepEqual(await account.cancelSignIn('id'), await account.getState())
-  assert.deepEqual(await account.signOut({}), await account.getState())
+  assert.deepEqual(await account.cancelSignIn('id'), SIGNED_OUT)
+  assert.deepEqual(await account.signOut({}), SIGNED_OUT)
   assert.equal(await account.getPlatformSession(), null)
   assert.equal(await account.resolveToken('https://api.deepseek.com/anthropic'), undefined)
   assert.equal(await account.rejectToken('token'), undefined)
@@ -52,6 +66,29 @@ test('publishes a signed-out account service', async () => {
   const identity = await account.getDeviceIdentity()
   assert.deepEqual(Object.keys(identity), ['osVersion'])
   assert.equal(typeof identity.osVersion, 'string')
+})
+
+test('binds the account Remote namespace for the native welcome window', () => {
+  const ctx = fakeContext()
+  apply(ctx)
+
+  const account = ctx.provided.get('deepseekAccount')
+  assert.deepEqual(account.typertRemote, {
+    service: account,
+    serviceKey: 'deepseekAccount',
+    namespace: 'account',
+  })
+
+  const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(account), REMOTE_METHODS_KEY)?.value
+  assert.equal(descriptor?.version, 1)
+  const methods = new Map(descriptor.methods.map((marker) => [marker.exportName ?? marker.method, marker]))
+  assert.deepEqual(methods.get('getState'), { method: 'getState', invocation: { kind: 'direct' } })
+  assert.deepEqual(methods.get('watch'), {
+    method: 'watchState',
+    exportName: 'watch',
+    mode: 'stream',
+    invocation: { kind: 'direct' },
+  })
 })
 
 test('refuses to start a sign-in', async () => {
@@ -72,7 +109,7 @@ test('watch yields the signed-out state', async () => {
   const account = ctx.provided.get('deepseekAccount')
   const seen = []
   for await (const state of account.watch(new AbortController().signal)) seen.push(state)
-  assert.deepEqual(seen, [{ status: 'signed-out', attempt: null, links: {} }])
+  assert.deepEqual(seen, [SIGNED_OUT])
 })
 
 test('discards a stale grant without touching anything else', async () => {
